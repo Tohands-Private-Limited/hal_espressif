@@ -1647,9 +1647,13 @@ esp_err_t esp_light_sleep_start(void)
     bool rtc_wdt_was_enabled = wdt_hal_is_enabled(&rtc_wdt_ctx);    // If WDT was enabled in the user code, then do not change it here.
     if (!rtc_wdt_was_enabled) {
         sleep_rtc_wdt_prepare(true);
-    } else {
-        ESP_EARLY_LOGW(TAG, "RTC WDT is enabled and will not be reconfigured again!");
     }
+#if CONFIG_IDF_TARGET_ESP32S3
+    /* A user WDT set to count in sleep keeps counting in this sleep */
+    if (rtc_wdt_was_enabled && !rwdt_ll_get_pause_in_sleep_en(rtc_wdt_ctx.rwdt_dev)) {
+        sleep_flags |= RTC_SLEEP_USE_RTC_WDT;
+    }
+#endif
 #endif /* SOC_RTC_WDT_SUPPORTED */
 
     esp_err_t err = ESP_OK;
